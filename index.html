@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Segurança IoT - Monitoramento de Portas e Janelas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: #1e293b;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .header {
+      margin-bottom: 25px;
+    }
+    .header h1 {
+      font-size: 1.4rem;
+      color: #38bdf8;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .header p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    /* Card Central de Status */
+    .status-card {
+      padding: 30px 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      transition: all 0.4s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .status-icon {
+      font-size: 4rem;
+      line-height: 1;
+    }
+    .status-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .status-subtitle {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* Estados dinâmicos */
+    .fechada {
+      background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+      border: 2px solid #10b981;
+      color: #6ee7b7;
+    }
+    .aberta {
+      background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);
+      border: 2px solid #ef4444;
+      color: #fca5a5;
+      animation: alert-pulse 1.2s infinite ease-in-out;
+    }
+    .desligado {
+      background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+      border: 2px solid #64748b;
+      color: #cbd5e1;
+      animation: none;
+    }
+
+    @keyframes alert-pulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+      50% {
+        transform: scale(1.02);
+        box-shadow: 0 0 20px 8px rgba(239, 68, 68, 0.6);
+      }
+    }
+
+    /* Grid de Controles */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, opacity 0.2s, background-color 0.2s;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    
+    .btn-alarme-armado {
+      background: #2563eb;
+      color: white;
+    }
+    .btn-alarme-armado:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-alarme-desarmado {
+      background: #475569;
+      color: #cbd5e1;
+    }
+    .btn-alarme-desarmado:hover {
+      background: #64748b;
+    }
+
+    /* Histórico de Eventos */
+    .history-box {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 15px;
+      text-align: left;
+      border: 1px solid #334155;
+    }
+    .history-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #64748b;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .history-list {
+      list-style: none;
+      max-height: 110px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #1e293b;
+      color: #cbd5e1;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .history-time {
+      color: #94a3b8;
+      font-family: monospace;
+    }
+
+    /* Rodapé */
+    .footer {
+      margin-top: 15px;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .footer span {
+      color: #38bdf8;
+    }
+  </style>
+
+  <!-- Bibliotecas do Firebase via CDN (Compat v9 - Sem necessidade de Node/npm) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>SISTEMA DE SEGURANÇA IoT</h1>
+      <p>Monitoramento em Tempo Real de Portas e Janelas</p>
+    </div>
+
+    <!-- Card de Status Principal -->
+    <div id="cardStatus" class="status-card fechada">
+      <div id="iconStatus" class="status-icon">🔒</div>
+      <div id="textoStatus" class="status-title">PORTA FECHADA</div>
+      <div id="subStatus" class="status-subtitle">Ambiente seguro e protegido</div>
+    </div>
+
+    <!-- Controles Interativos -->
+    <div class="controls">
+      <button id="btnAlarme" class="btn btn-alarme-armado" onclick="alternarAlarme()">
+        🛡️ Alarme: ARMADO
+      </button>
+    </div>
+
+    <!-- Histórico de Eventos Recentes -->
+    <div class="history-box">
+      <div class="history-title">Registro de Eventos</div>
+      <ul id="listaHistorico" class="history-list">
+        <li class="history-item">
+          <span>Sistema iniciado</span>
+          <span class="history-time">--:--:--</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="footer">
+      Conectado via Firebase Realtime Database • <span id="statusConexao">Online</span>
+    </div>
+  </div>
+
+  <script>
+    // Suas credenciais oficiais do Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyDYt9KxF8VcTCi7Edj8CC869K65q_zB1po",
+      authDomain: "iot-alarme-porta.firebaseapp.com",
+      databaseURL: "https://iot-alarme-porta-default-rtdb.firebaseio.com",
+      projectId: "iot-alarme-porta",
+      storageBucket: "iot-alarme-porta.firebasestorage.app",
+      messagingSenderId: "413572751009",
+      appId: "1:413572751009:web:9919edfa8b6442d5dd5ae0"
+    };
+
+    // Inicializa o Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let alarmeArmado = true;
+    let estadoAnterior = null;
+
+    // Beep sonoro do navegador usando Web Audio API (sem precisar de arquivos externos)
+    function tocarBeepAlarme() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+      } catch (e) {
+        console.log("Áudio aguardando interação do usuário:", e);
+      }
+    }
+
+    // Função para adicionar item ao histórico na tela
+    function registrarEvento(texto) {
+      const lista = document.getElementById('listaHistorico');
+      const item = document.createElement('li');
+      item.className = 'history-item';
+      const agora = new Date().toLocaleTimeString();
+      item.innerHTML = `<span>${texto}</span><span class="history-time">${agora}</span>`;
+      lista.insertBefore(item, lista.firstChild);
+
+      // Limita a 5 itens visíveis
+      if (lista.children.length > 5) {
+        lista.removeChild(lista.lastChild);
+      }
+    }
+
+    // Ouvir alterações em tempo real no nó "sistema"
+    database.ref('sistema').on('value', (snapshot) => {
+      const dados = snapshot.val();
+      if (!dados) return;
+
+      const card = document.getElementById('cardStatus');
+      const icone = document.getElementById('iconStatus');
+      const texto = document.getElementById('textoStatus');
+      const sub = document.getElementById('subStatus');
+      const btnAlarme = document.getElementById('btnAlarme');
+
+      const rawAlarme = dados.alarme_armado;
+      alarmeArmado = (rawAlarme === true || String(rawAlarme).trim().toLowerCase() === "true");
+      const statusPortaNorm = String(dados.porta || "").trim().toUpperCase();
+      const portaAberta = (statusPortaNorm === "ABERTA");
+
+      // 1. Atualiza Status na Interface (espelhando os 3 estados do ESP32)
+      if (!alarmeArmado) {
+        // Sistema DESLIGADO: visual neutro cinza, sem cor verde/vermelha e sem nenhuma animação
+        card.className = "status-card desligado";
+        icone.innerText = "⏸️";
+        texto.innerText = "SISTEMA DESLIGADO";
+        sub.innerText = portaAberta
+          ? "Porta aberta • Alarme desativado"
+          : "Porta fechada • Alarme desativado";
+
+        if (estadoAnterior !== "DESLIGADO" && estadoAnterior !== null) {
+          registrarEvento("⏸️ Alarme Desativado");
+        }
+        estadoAnterior = "DESLIGADO";
+      } else if (portaAberta) {
+        // Sistema ARMADO + Porta ABERTA: alerta vermelho pulsante + som
+        card.className = "status-card aberta";
+        icone.innerText = "🚨";
+        texto.innerText = "PORTA ABERTA!";
+        sub.innerText = "⚠️ ALERTA DE INTRUSÃO DETECTADO";
+        
+        if (estadoAnterior !== "ABERTA") {
+          registrarEvento("🚨 Porta Aberta (Intrusão)");
+          tocarBeepAlarme();
+          database.ref('sistema').update({ sirene: true });
+        }
+        estadoAnterior = "ABERTA";
+      } else {
+        // Sistema ARMADO + Porta FECHADA: verde seguro
+        card.className = "status-card fechada";
+        icone.innerText = "🔒";
+        texto.innerText = "PORTA FECHADA";
+        sub.innerText = "Ambiente protegido e seguro";
+
+        if (estadoAnterior !== "FECHADA" && estadoAnterior !== null) {
+          registrarEvento("🔒 Porta Fechada");
+        }
+        estadoAnterior = "FECHADA";
+      }
+
+      // 2. Atualiza Botão do Alarme (Armado / Desarmado)
+      if (alarmeArmado) {
+        btnAlarme.innerHTML = "🛡️ Alarme: ARMADO";
+        btnAlarme.className = "btn btn-alarme-armado";
+      } else {
+        btnAlarme.innerHTML = "⚠️ Alarme: DESARMADO";
+        btnAlarme.className = "btn btn-alarme-desarmado";
+      }
+    });
+
+    // Ação: Alternar Alarme (Armar / Desarmar)
+    function alternarAlarme() {
+      const novoEstado = !alarmeArmado;
+      const atualizacao = { alarme_armado: novoEstado };
+      if (!novoEstado) {
+        atualizacao.sirene = false;
+      }
+      database.ref('sistema').update(atualizacao);
+    }
+  </script>
+</body>
+</html>
