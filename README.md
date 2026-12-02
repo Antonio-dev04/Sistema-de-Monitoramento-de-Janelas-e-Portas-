@@ -1,21 +1,21 @@
-# 🔒 Sistema de Monitoramento Inteligente de Portas e Janelas (IoT)
+# Sistema de Monitoramento de Janelas e Portas (IoT)
 
-Painel web em tempo real (`index.html`) conectado ao **Google Firebase Realtime Database** via **WebSockets**, integrado ao protótipo com **ESP32** e **LED RGB**.
+Projeto desenvolvido para a disciplina de Arquitetura de Computadores / IoT no Centro Universitário Nobre (UNIFAN - Feira de Santana/BA).
 
-**Instituição:** Centro Universitário Nobre (UNIFAN – Feira de Santana/BA)  
-**Equipe:** Antonio Pereira de Magalhães Filho, Willian Gabriel, Conrado e Felipe.
+## Integrantes
+- Antonio Pereira de Magalhães Filho
+- Willian Gabriel
+- Conrado
+- Felipe
 
----
+## Sobre o projeto
+Sistema simples de monitoramento para portas e janelas usando ESP32, sensor fim de curso, LED RGB, buzzer e Firebase Realtime Database.
 
-## 🌐 Simulação Virtual no Wokwi (Circuito + Código ESP32)
-Acesse o circuito completo e o código-fonte do ESP32 diretamente no simulador Wokwi:
-- 🔗 **Wokwi:** https://wokwi.com/projects/482232725135893505
+Este repositório contém a interface web (`index.html`) que recebe as atualizações do banco em tempo real e mostra o estado atual do sistema:
+- **Sistema desligado:** card neutro (cinza), sem alertas ou animações.
+- **Armado e fechado:** card verde indicando ambiente seguro.
+- **Armado e aberto:** card vermelho com alerta visual/sonoro e registro no histórico.
 
----
-
-## 💻 Painel Web (`index.html`)
-- Sincronização instantânea em tempo real com o Firebase (`on('value')` via WebSockets).
-- Espelha os **3 estados do hardware**:
-  1. **Sistema Desligado:** Card cinza neutro estático (sem animações).
-  2. **Alarme Armado + Porta Fechada:** Card verde seguro.
-  3. **Alarme Armado + Porta Aberta:** Card vermelho pulsante + alerta sonoro (*Web Audio API*) + registro no histórico de eventos.
+## Simulação e código do ESP32
+O circuito virtual e o código completo do ESP32 estão disponíveis no Wokwi:
+https://wokwi.com/projects/482232725135893505
